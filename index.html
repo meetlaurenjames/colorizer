@@ -135,10 +135,10 @@
     <p class="copy">
       Colorizer will transform your pictures in seconds! Convert black and white images
       into color <strong>OR</strong> convert colored pictures into black and white with this
-      tool designed for classic and modern imagery.
+      tool that utilizes multi-layer convolutional neural networks.
     </p>
     <p class="copy">
-      Commemorate the past by transforming pictures of ancestors and historic figures.
+      Commemorate the past by colorizing pictures of ancestors and historic figures.
     </p>
 
     <hr class="divider" />
@@ -155,15 +155,6 @@
         </select>
       </div>
 
-      <div id="palette-group" class="control-row">
-        <label for="palette-select">Color Tone:</label>
-        <select id="palette-select" name="palette">
-          <option value="warm_vintage">Warm Vintage</option>
-          <option value="ocean_breeze">Ocean Breeze</option>
-          <option value="botanical">Botanical</option>
-        </select>
-      </div>
-
       <button id="submit-btn" class="submit-btn" type="submit">Colorize</button>
       <div id="status-msg" class="status" role="status"></div>
     </form>
@@ -176,6 +167,7 @@
     </p>
   </main>
 
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
   <script src="colorizer.js"></script>
 </body>
 </html>
