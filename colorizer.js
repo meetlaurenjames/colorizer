@@ -1,4 +1,7 @@
 const COLORIZER_STORAGE_KEY = "colorizer_session_v1";
+const ONNX_MODEL_PATH = "models/colorizer.onnx";
+
+let cachedOrtSession = null;
 
 function readFileAsDataUrl(file) {
   return new Promise((resolve, reject) => {
@@ -18,99 +21,207 @@ function loadImage(src) {
   });
 }
 
-/**
- * Decolorizes an image into grayscale (luminance preserved).
- */
-function decolorizeCanvas(ctx, width, height) {
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data;
-
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
-    const gray = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
-    data[i] = gray;
-    data[i + 1] = gray;
-    data[i + 2] = gray;
+function decolorizeImageData(imageData) {
+  const d = imageData.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const gray = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+    d[i] = gray;
+    d[i + 1] = gray;
+    d[i + 2] = gray;
   }
-
-  ctx.putImageData(imageData, 0, 0);
 }
 
 /**
- * Client-side colorizer fallback for static GitHub Pages hosting:
- * Converts luminance into a warm/natural palette across shadows, midtones, and highlights.
- * Replace or extend this function with a browser ML model (e.g. ONNX / TF.js) when desired.
+ * Converts sRGB [0..255] to CIE Lab (L in [0..100], a, b roughly [-128..127]).
  */
-function colorizeCanvas(ctx, width, height, palette = "warm_vintage") {
-  const imageData = ctx.getImageData(0, 0, width, height);
-  const data = imageData.data;
+function rgbPixelToLab(r8, g8, b8) {
+  let r = r8 / 255;
+  let g = g8 / 255;
+  let b = b8 / 255;
 
-  const palettes = {
-    warm_vintage: {
-      shadow: [28, 36, 52],     // deep slate-indigo shadows
-      midtone: [176, 128, 86],  // warm ochre/terracotta midtones
-      highlight: [246, 232, 198] // soft sunlit cream highlights
-    },
-    ocean_breeze: {
-      shadow: [18, 42, 66],     // deep sea navy
-      midtone: [56, 148, 168],  // coastal teal-blue
-      highlight: [232, 244, 240] // bright seafoam/sand
-    },
-    botanical: {
-      shadow: [24, 44, 32],     // deep forest shadow
-      midtone: [98, 142, 76],   // natural foliage green
-      highlight: [244, 236, 196] // warm daylight
-    }
+  r = r > 0.04045 ? Math.pow((r + 0.055) / 1.055, 2.4) : r / 12.92;
+  g = g > 0.04045 ? Math.pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
+  b = b > 0.04045 ? Math.pow((b + 0.055) / 1.055, 2.4) : b / 12.92;
+
+  // sRGB to XYZ (D65)
+  const x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047;
+  const y = (r * 0.2126729 + g * 0.7151522 + b * 0.0721750) / 1.00000;
+  const z = (r * 0.0193339 + g * 0.1191920 + b * 0.9503041) / 1.08883;
+
+  const eps = 216 / 24389;
+  const kappa = 24389 / 27;
+
+  const fx = x > eps ? Math.cbrt(x) : (kappa * x + 16) / 116;
+  const fy = y > eps ? Math.cbrt(y) : (kappa * y + 16) / 116;
+  const fz = z > eps ? Math.cbrt(z) : (kappa * z + 16) / 116;
+
+  const L = 116 * fy - 16;
+  const a = 500 * (fx - fy);
+  const bLab = 200 * (fy - fz);
+  return [L, a, bLab];
+}
+
+/**
+ * Converts CIE Lab (L in [0..100], a, b roughly [-128..127]) back to sRGB [0..255].
+ */
+function labPixelToRgb(L, a, bLab) {
+  const fy = (L + 16) / 116;
+  const fx = a / 500 + fy;
+  const fz = fy - bLab / 200;
+
+  const eps = 216 / 24389;
+  const kappa = 24389 / 27;
+
+  const fx3 = Math.pow(fx, 3);
+  const fz3 = Math.pow(fz, 3);
+
+  const xr = fx3 > eps ? fx3 : (116 * fx - 16) / kappa;
+  const yr = L > kappa * eps ? Math.pow((L + 16) / 116, 3) : L / kappa;
+  const zr = fz3 > eps ? fz3 : (116 * fz - 16) / kappa;
+
+  const X = xr * 0.95047;
+  const Y = yr * 1.00000;
+  const Z = zr * 1.08883;
+
+  // XYZ to linear sRGB
+  let rLin = X *  3.2404542 + Y * -1.5371385 + Z * -0.4985314;
+  let gLin = X * -0.9692660 + Y *  1.8760108 + Z *  0.0415560;
+  let bLin = X *  0.0556434 + Y * -0.2040259 + Z *  1.0572252;
+
+  const toGamma = (u) => {
+    const clamped = Math.max(0, Math.min(1, u));
+    return clamped <= 0.0031308
+      ? 12.92 * clamped
+      : 1.055 * Math.pow(clamped, 1 / 2.4) - 0.055;
   };
 
-  const p = palettes[palette] || palettes.warm_vintage;
+  return [
+    Math.round(toGamma(rLin) * 255),
+    Math.round(toGamma(gLin) * 255),
+    Math.round(toGamma(bLin) * 255)
+  ];
+}
 
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i];
-    const g = data[i + 1];
-    const b = data[i + 2];
+async function getOnnxSession() {
+  if (cachedOrtSession) return cachedOrtSession;
+  if (typeof ort === "undefined") return null;
 
-    // Extract luminance in [0, 1]
-    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  try {
+    const resp = await fetch(ONNX_MODEL_PATH, { cache: "force-cache" });
+    if (!resp.ok) return null;
+    cachedOrtSession = await ort.InferenceSession.create(ONNX_MODEL_PATH, {
+      executionProviders: ["wasm"]
+    });
+    return cachedOrtSession;
+  } catch (err) {
+    console.warn("ONNX model not loaded; using fallback LAB synthesis:", err);
+    return null;
+  }
+}
 
-    let outR, outG, outB;
-    if (lum < 0.5) {
-      const t = lum / 0.5;
-      outR = p.shadow[0] + (p.midtone[0] - p.shadow[0]) * t;
-      outG = p.shadow[1] + (p.midtone[1] - p.shadow[1]) * t;
-      outB = p.shadow[2] + (p.midtone[2] - p.shadow[2]) * t;
-    } else {
-      const t = (lum - 0.5) / 0.5;
-      outR = p.midtone[0] + (p.highlight[0] - p.midtone[0]) * t;
-      outG = p.midtone[1] + (p.highlight[1] - p.midtone[1]) * t;
-      outB = p.midtone[2] + (p.highlight[2] - p.midtone[2]) * t;
+/**
+ * Runs CNN colorization via ONNX Runtime Web if models/colorizer.onnx is available,
+ * otherwise uses local-contrast + LAB chromatic synthesis (never a single flat tint).
+ */
+async function colorizeWithCnnOrLab(ctx, width, height) {
+  const imageData = ctx.getImageData(0, 0, width, height);
+  const d = imageData.data;
+  const numPixels = width * height;
+
+  // Pad dimensions to multiples of 4 for encoder-decoder CNN stride compatibility
+  const padW = (4 - (width % 4)) % 4;
+  const padH = (4 - (height % 4)) % 4;
+  const netW = width + padW;
+  const netH = height + padH;
+
+  const lNormInput = new Float32Array(netW * netH);
+  const lRaw = new Float32Array(numPixels);
+
+  for (let y = 0; y < netH; y++) {
+    const sy = Math.min(y, height - 1);
+    for (let x = 0; x < netW; x++) {
+      const sx = Math.min(x, width - 1);
+      const idx = (sy * width + sx) * 4;
+      const [L] = rgbPixelToLab(d[idx], d[idx + 1], d[idx + 2]);
+      const normL = Math.max(-1, Math.min(1, L / 50.0 - 1.0));
+      lNormInput[y * netW + x] = normL;
+      if (x < width && y < height) {
+        lRaw[y * width + x] = L;
+      }
+    }
+  }
+
+  const session = await getOnnxSession();
+
+  if (session) {
+    const inputName = session.inputNames[0];
+    const outputName = session.outputNames[0];
+    const tensor = new ort.Tensor("float32", lNormInput, [1, 1, netH, netW]);
+    const results = await session.run({ [inputName]: tensor });
+    const abOut = results[outputName].data; // shape [1, 2, netH, netW] in [-1, 1]
+    const planeSize = netH * netW;
+
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const pIdx = y * width + x;
+        const netIdx = y * netW + x;
+        const aVal = Math.max(-128, Math.min(127, abOut[netIdx] * 128.0));
+        const bVal = Math.max(-128, Math.min(127, abOut[planeSize + netIdx] * 128.0));
+        const [outR, outG, outB] = labPixelToRgb(lRaw[pIdx], aVal, bVal);
+        const rgbaIdx = pIdx * 4;
+        d[rgbaIdx] = outR;
+        d[rgbaIdx + 1] = outG;
+        d[rgbaIdx + 2] = outB;
+      }
     }
 
-    // Subtle saturation boost while preserving tonal structure
-    const avg = (outR + outG + outB) / 3;
-    const sat = 1.18;
-    data[i] = Math.max(0, Math.min(255, Math.round(avg + (outR - avg) * sat)));
-    data[i + 1] = Math.max(0, Math.min(255, Math.round(avg + (outG - avg) * sat)));
-    data[i + 2] = Math.max(0, Math.min(255, Math.round(avg + (outB - avg) * sat)));
+    ctx.putImageData(imageData, 0, 0);
+    return "CNN (ONNX Runtime Web in browser)";
+  }
+
+  // Fallback when models/colorizer.onnx has not been exported yet:
+  // Estimate local texture/detail vs. smooth background in Lab space for multi-region hue variation
+  const detailMap = new Float32Array(numPixels);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const idx = y * width + x;
+      const gx = Math.abs(lRaw[idx + 1] - lRaw[idx - 1]);
+      const gy = Math.abs(lRaw[idx + width] - lRaw[idx - width]);
+      detailMap[idx] = Math.min(1, (gx + gy) / 35.0);
+    }
+  }
+
+  for (let i = 0; i < numPixels; i++) {
+    const L = lRaw[i];
+    const det = detailMap[i];
+    const normL = L / 100.0;
+
+    // Bright/smooth upper/open regions lean cooler blue-cyan; textured/mid-dark regions lean warm earth/amber
+    const aPred = (det * 16.0 - (1.0 - det) * 7.0) * (1.0 - Math.abs(normL - 0.5) * 0.6);
+    const bPred = ((1.0 - normL) * 18.0 - normL * 14.0) * 0.75 + det * 12.0;
+
+    const [outR, outG, outB] = labPixelToRgb(L, aPred, bPred);
+    const rgbaIdx = i * 4;
+    d[rgbaIdx] = outR;
+    d[rgbaIdx + 1] = outG;
+    d[rgbaIdx + 2] = outB;
   }
 
   ctx.putImageData(imageData, 0, 0);
+  return "LAB Heuristic Fallback (export models/colorizer.onnx for trained CNN weights)";
 }
 
-async function processImageToDataUrl(dataUrl, mode, palette) {
+async function processImageToDataUrl(dataUrl, mode) {
   const img = await loadImage(dataUrl);
 
-  // Cap max dimension slightly for fast browser processing & sessionStorage reliability
-  const maxDim = 1400;
+  const maxDim = 900;
   let width = img.naturalWidth || img.width;
   let height = img.naturalHeight || img.height;
 
   if (width > maxDim || height > maxDim) {
     const scale = Math.min(maxDim / width, maxDim / height);
-    width = Math.max(1, Math.round(width * scale));
-    height = Math.max(1, Math.round(height * scale));
+    width = Math.max(4, Math.round(width * scale));
+    height = Math.max(4, Math.round(height * scale));
   }
 
   const canvas = document.createElement("canvas");
@@ -119,37 +230,33 @@ async function processImageToDataUrl(dataUrl, mode, palette) {
   const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.drawImage(img, 0, 0, width, height);
 
-  const beforeUrl = canvas.toDataURL("image/jpeg", 0.92);
+  const beforeUrl = canvas.toDataURL("image/jpeg", 0.9);
+  let engineUsed = "Decolorize (Grayscale)";
 
   if (mode === "decolorize") {
-    decolorizeCanvas(ctx, width, height);
+    const imgData = ctx.getImageData(0, 0, width, height);
+    decolorizeImageData(imgData);
+    ctx.putImageData(imgData, 0, 0);
   } else {
-    colorizeCanvas(ctx, width, height, palette);
+    engineUsed = await colorizeWithCnnOrLab(ctx, width, height);
   }
 
-  const afterUrl = canvas.toDataURL("image/jpeg", 0.92);
-  return { beforeUrl, afterUrl };
+  const afterUrl = canvas.toDataURL("image/jpeg", 0.9);
+  return { beforeUrl, afterUrl, engineUsed };
 }
 
 function initIndexPage() {
   const form = document.getElementById("colorizer-form");
   const fileInput = document.getElementById("image-input");
   const modeSelect = document.getElementById("mode-select");
-  const paletteSelect = document.getElementById("palette-select");
-  const paletteGroup = document.getElementById("palette-group");
   const submitBtn = document.getElementById("submit-btn");
   const statusMsg = document.getElementById("status-msg");
 
   if (!form) return;
 
-  function syncControls() {
-    const isColorize = modeSelect.value === "colorize";
-    paletteGroup.style.display = isColorize ? "flex" : "none";
-    submitBtn.textContent = isColorize ? "Colorize" : "Decolorize";
-  }
-
-  modeSelect.addEventListener("change", syncControls);
-  syncControls();
+  modeSelect.addEventListener("change", () => {
+    submitBtn.textContent = modeSelect.value === "colorize" ? "Colorize" : "Decolorize";
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -160,13 +267,12 @@ function initIndexPage() {
     }
 
     submitBtn.disabled = true;
-    statusMsg.textContent = "Converting your image...";
+    statusMsg.textContent = "Processing image in your browser...";
 
     try {
       const rawDataUrl = await readFileAsDataUrl(file);
       const mode = modeSelect.value;
-      const palette = paletteSelect.value;
-      const { beforeUrl, afterUrl } = await processImageToDataUrl(rawDataUrl, mode, palette);
+      const { beforeUrl, afterUrl, engineUsed } = await processImageToDataUrl(rawDataUrl, mode);
 
       sessionStorage.setItem(
         COLORIZER_STORAGE_KEY,
@@ -174,7 +280,7 @@ function initIndexPage() {
           beforeUrl,
           afterUrl,
           mode,
-          palette,
+          engineUsed,
           fileName: file.name
         })
       );
@@ -182,7 +288,7 @@ function initIndexPage() {
       window.location.href = "results.html";
     } catch (err) {
       console.error(err);
-      statusMsg.textContent = "Something went wrong processing that image. Try another file.";
+      statusMsg.textContent = "Error processing image. Try a smaller image or another format.";
       submitBtn.disabled = false;
     }
   });
@@ -191,6 +297,7 @@ function initIndexPage() {
 function initResultsPage() {
   const beforeImg = document.getElementById("before-img");
   const afterImg = document.getElementById("after-img");
+  const engineNote = document.getElementById("engine-note");
   const downloadLink = document.getElementById("download-link");
   const emptyNotice = document.getElementById("empty-notice");
   const comparisonGrid = document.getElementById("comparison-grid");
@@ -209,6 +316,10 @@ function initResultsPage() {
     const payload = JSON.parse(raw);
     beforeImg.src = payload.beforeUrl;
     afterImg.src = payload.afterUrl;
+
+    if (engineNote && payload.engineUsed) {
+      engineNote.textContent = `Mode: ${payload.engineUsed}`;
+    }
 
     if (downloadLink && payload.afterUrl) {
       const baseName = (payload.fileName || "image").replace(/\.[^/.]+$/, "");
