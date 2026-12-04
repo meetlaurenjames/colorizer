@@ -1,5 +1,5 @@
 const COLORIZER_STORAGE_KEY = "colorizer_session_v1";
-const ONNX_MODEL_PATH = "models/colorizer.onnx";
+const ONNX_MODEL_PATH = "colorizer.onnx";
 
 let cachedOrtSession = null;
 
