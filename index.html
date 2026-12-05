@@ -3,168 +3,90 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#9c8f82" />
   <title>Colorizer — For Timeless Imagery</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Pacifico&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #9c8f82;
-      color: #ffffff;
-      font-family: "Inter", sans-serif;
-      display: flex;
-      justify-content: center;
-      padding: 36px 20px 60px;
-    }
-    .container {
-      width: 100%;
-      max-width: 720px;
-      text-align: center;
-    }
-    .spool {
-      width: 72px;
-      margin: 0 auto 10px;
-    }
-    .spool .cap {
-      height: 12px;
-      background: #4ea8de;
-      border-radius: 3px;
-    }
-    .spool .base {
-      height: 12px;
-      background: #e63946;
-      border-radius: 3px;
-    }
-    .spool .band {
-      height: 7px;
-      width: 56px;
-      margin: 0 auto;
-    }
-    h1 {
-      margin: 6px 0 0;
-      font-family: "Anton", sans-serif;
-      font-size: 54px;
-      letter-spacing: 2px;
-      line-height: 1;
-      color: #f4e285;
-    }
-    .tagline {
-      margin: 4px 0 28px;
-      font-family: "Pacifico", cursive;
-      font-size: 26px;
-      color: #fff6d6;
-    }
-    .copy {
-      max-width: 620px;
-      margin: 0 auto 22px;
-      font-size: 15px;
-      line-height: 1.55;
-    }
-    .divider {
-      border: 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.45);
-      margin: 24px 0;
-    }
-    .upload-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 14px;
-    }
-    .control-row {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 6px;
-    }
-    select, input[type="file"] {
-      color: #ffffff;
-      font-size: 14px;
-    }
-    select {
-      padding: 7px 12px;
-      border-radius: 4px;
-      border: 1px solid rgba(255, 255, 255, 0.55);
-      background: rgba(0, 0, 0, 0.25);
-    }
-    .submit-btn {
-      margin-top: 6px;
-      background: #9ec5d6;
-      color: #ffffff;
-      border: none;
-      border-radius: 4px;
-      padding: 12px 44px;
-      font-size: 16px;
-      font-weight: 500;
-      cursor: pointer;
-    }
-    .submit-btn:hover:not(:disabled) {
-      background: #8ab6ca;
-    }
-    .submit-btn:disabled {
-      opacity: 0.65;
-      cursor: not-allowed;
-    }
-    .status {
-      min-height: 20px;
-      font-size: 14px;
-      color: #fff6d6;
-    }
-  </style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <main class="container">
-    <div class="spool" aria-hidden="true">
-      <div class="cap"></div>
-      <div class="band" style="background:#5e60ce;"></div>
-      <div class="band" style="background:#4ea8de;"></div>
-      <div class="band" style="background:#52b788;"></div>
-      <div class="band" style="background:#b5e48c;"></div>
-      <div class="band" style="background:#fee440;"></div>
-      <div class="band" style="background:#f77f00;"></div>
-      <div class="band" style="background:#e63946;"></div>
-      <div class="base"></div>
-    </div>
 
-    <h1>COLORIZER</h1>
-    <div class="tagline">for timeless imagery</div>
+<body class="home-page">
+  <main class="home-layout">
+    <section class="intro-section">
+      <div class="intro-copy">
+        <h1 class="main-title">COLORIZER<span>.</span></h1>
+        <p class="handwritten-tagline">for timeless imagery</p>
 
-    <p class="copy">
-      Colorizer will transform your pictures in seconds! Convert black and white images
-      into color <strong>OR</strong> convert colored pictures into black and white with this
-      tool that utilizes multi-layer convolutional neural networks.
-    </p>
-    <p class="copy">
-      Commemorate the past by colorizing pictures of ancestors and historic figures.
-    </p>
-
-    <hr class="divider" />
-
-    <form id="colorizer-form" class="upload-box">
-      <label for="image-input">Select an image to colorize or decolorize:</label>
-      <input id="image-input" type="file" name="image" accept="image/*" required />
-
-      <div class="control-row">
-        <label for="mode-select">Mode:</label>
-        <select id="mode-select" name="mode">
-          <option value="colorize">Colorize (B&amp;W to Color)</option>
-          <option value="decolorize">Decolorize (Color to B&amp;W)</option>
-        </select>
+        <p class="intro-description">
+          Upload a greyscale image to colorize it with a convolutional neural network or convert a color photo to black and white, all running in your browser.
+        </p>
       </div>
 
-      <button id="submit-btn" class="submit-btn" type="submit">Colorize</button>
-      <div id="status-msg" class="status" role="status"></div>
-    </form>
+      <div class="spool-area" aria-label="Color wheel spool">
+        <div class="film-spool">
+          <div class="spool-ring ring-one"></div>
+          <div class="spool-ring ring-two"></div>
+          <div class="spool-ring ring-three"></div>
+          <div class="spool-center"></div>
+          <div class="spool-hole hole-one"></div>
+          <div class="spool-hole hole-two"></div>
+          <div class="spool-hole hole-three"></div>
+          <div class="spool-hole hole-four"></div>
+          <div class="spool-hole hole-five"></div>
+          <div class="spool-hole hole-six"></div>
+        </div>
+      </div>
+    </section>
 
-    <hr class="divider" />
+    <section class="workspace-section">
+      <form id="colorizer-form" class="upload-card">
+        <label for="image-input" class="upload-zone">
+          <div class="upload-icon"><span>+</span></div>
 
-    <p class="copy">
-      The Colorizer Tool adds a splash of color to submitted greyscale images!
-      This makes old photos look vibrant and lively.
-    </p>
+          <div class="upload-text">
+            <span class="upload-title">Choose a photograph</span>
+            <span class="upload-subtitle">or drag and drop it here</span>
+          </div>
+
+          <span class="upload-format">JPG · JPEG · PNG · WEBP</span>
+
+          <input
+            type="file"
+            id="image-input"
+            name="image"
+            accept="image/*"
+            required
+          />
+        </label>
+
+        <div class="form-controls">
+          <div class="mode-control">
+            <label for="mode-select" class="control-label">
+              MODE
+            </label>
+
+            <select id="mode-select" name="mode">
+              <option value="colorize">
+                Colorize a black &amp; white photo
+              </option>
+              <option value="decolorize">
+                Turn a color photo black &amp; white
+              </option>
+            </select>
+          </div>
+
+          <button id="submit-btn" type="submit" class="primary-button">
+            <span>Run</span>
+            <span class="button-arrow">↗</span>
+          </button>
+        </div>
+
+        <p id="status-msg" class="status-message" aria-live="polite"></p>
+      </form>
+    </section>
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
