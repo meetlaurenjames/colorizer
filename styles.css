@@ -55,45 +55,7 @@ body::before {
 }
 
 /* Intro */
-/* Results page */
 
-.results-intro {
-  padding: 48px 0 32px;
-}
-
-.brand-return {
-  display: inline-block;
-  color: var(--cream);
-  font-family: "Anton", sans-serif;
-  font-size: 30px;
-  letter-spacing: -0.5px;
-  text-decoration: none;
-  margin-bottom: 14px;
-  transition: opacity 0.2s ease;
-}
-
-.brand-return span {
-  color: var(--yellow);
-}
-
-.brand-return:hover {
-  opacity: 0.85;
-}
-
-.results-title {
-  color: var(--cream);
-  font-family: "Inter", sans-serif;
-  font-size: clamp(32px, 4.5vw, 44px);
-  font-weight: 600;
-  letter-spacing: -1px;
-  line-height: 1.1;
-}
-
-.results-intro .handwritten-tagline {
-  font-size: clamp(18px, 2.2vw, 23px);
-  margin-top: 8px;
-  margin-bottom: 0;
-}
 .intro-section {
   display: grid;
   grid-template-columns: 1.2fr 0.8fr;
@@ -102,21 +64,17 @@ body::before {
   padding: 56px 0 44px;
 }
 
-.main-title,
-.results-title {
+.main-title {
   color: var(--cream);
   font-family: "Anton", sans-serif;
   font-weight: 400;
   line-height: 0.94;
-}
-
-.main-title {
   font-size: clamp(72px, 11vw, 132px);
   letter-spacing: -2px;
 }
 
 .main-title span,
-.results-title span {
+.brand-return span {
   color: var(--yellow);
 }
 
@@ -214,7 +172,7 @@ body::before {
 }
 
 .upload-zone {
-  min-height: 200px;
+  min-height: 220px;
   background: var(--paper);
   border: 1px dashed #b7a999;
   display: flex;
@@ -223,6 +181,8 @@ body::before {
   justify-content: center;
   cursor: pointer;
   position: relative;
+  overflow: hidden;
+  padding: 20px;
   transition: background 0.2s ease, border-color 0.2s ease;
 }
 
@@ -230,6 +190,25 @@ body::before {
 .upload-zone.dragover {
   background: #fffdf8;
   border-color: var(--orange);
+}
+
+.upload-zone.has-preview {
+  padding: 16px;
+}
+
+.upload-zone.has-preview > :not(#preview-img):not(#image-input) {
+  display: none;
+}
+
+.upload-preview {
+  display: none;
+  max-width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+}
+
+.upload-zone.has-preview .upload-preview {
+  display: block;
 }
 
 .upload-icon {
@@ -364,15 +343,36 @@ body::before {
 /* Results page */
 
 .results-intro {
-  padding: 56px 0 36px;
+  padding: 48px 0 32px;
+}
+
+.brand-return {
+  display: inline-block;
+  color: var(--cream);
+  font-family: "Anton", sans-serif;
+  font-size: 30px;
+  letter-spacing: -0.5px;
+  text-decoration: none;
+  margin-bottom: 14px;
+  transition: opacity 0.2s ease;
+}
+
+.brand-return:hover {
+  opacity: 0.85;
 }
 
 .results-title {
-  font-size: clamp(64px, 9vw, 104px);
+  color: var(--cream);
+  font-family: "Inter", sans-serif;
+  font-size: clamp(32px, 4.5vw, 44px);
+  font-weight: 600;
+  letter-spacing: -1px;
+  line-height: 1.1;
 }
 
 .results-intro .handwritten-tagline {
-  margin-top: 14px;
+  font-size: clamp(18px, 2.2vw, 23px);
+  margin-top: 8px;
   margin-bottom: 0;
 }
 
@@ -411,14 +411,6 @@ body::before {
   max-height: 430px;
   object-fit: contain;
   display: block;
-}
-
-.empty-notice {
-  position: absolute;
-  padding: 20px;
-  color: var(--muted);
-  font-size: 12px;
-  text-align: center;
 }
 
 .engine-note {
