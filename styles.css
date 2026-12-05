@@ -485,3 +485,25 @@ body::before {
     gap: 28px;
   }
 }
+.brand-link {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.results-brand {
+  font-size: clamp(48px, 7.5vw, 84px);
+  line-height: 0.95;
+}
+
+.results-intro .handwritten-tagline {
+  margin-top: 10px;
+  margin-bottom: 18px;
+}
+
+.results-subhead {
+  color: var(--cream);
+  font-family: "Inter", sans-serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+}
