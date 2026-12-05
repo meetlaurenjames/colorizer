@@ -3,107 +3,69 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#9c8f82" />
   <title>Results — Colorizer</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Pacifico&family=Inter:wght@400;500&display=swap" rel="stylesheet" />
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #9c8f82;
-      color: #ffffff;
-      font-family: "Inter", sans-serif;
-      padding: 24px 32px 48px;
-    }
-    .header-script {
-      font-family: "Pacifico", cursive;
-      font-size: 28px;
-      margin-bottom: 10px;
-      color: #fff6d6;
-    }
-    .banner {
-      font-size: 15px;
-      margin-bottom: 10px;
-    }
-    .engine-note {
-      font-size: 13px;
-      color: #fff6d6;
-      margin-bottom: 14px;
-    }
-    .divider {
-      border: 0;
-      border-top: 1px solid rgba(255, 255, 255, 0.45);
-      margin: 0 0 24px;
-    }
-    .comparison {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 24px;
-      max-width: 1100px;
-      margin: 0 auto;
-    }
-    .panel {
-      background: rgba(0, 0, 0, 0.14);
-      padding: 10px;
-    }
-    .panel img {
-      width: 100%;
-      height: auto;
-      display: block;
-    }
-    .actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      align-items: center;
-      margin-top: 24px;
-    }
-    .actions a {
-      color: #fff6d6;
-      text-decoration: underline;
-      font-size: 14px;
-    }
-    .empty-notice {
-      display: none;
-      max-width: 600px;
-      margin: 32px auto;
-      font-size: 15px;
-    }
-    @media (max-width: 700px) {
-      .comparison {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Pacifico&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
-  <div class="header-script">for timeless imagery</div>
-  <div class="banner">
-    Success! Your image has been converted using the Colorizer Tool! View your before and after images below.
-  </div>
-  <div id="engine-note" class="engine-note"></div>
-  <hr class="divider" />
 
-  <section id="comparison-grid" class="comparison">
-    <div class="panel">
-      <img id="before-img" alt="Before image" />
-    </div>
-    <div class="panel">
-      <img id="after-img" alt="After image" />
-    </div>
-  </section>
+<body class="results-page">
+  <main class="results-layout">
+    <section class="results-intro">
+      <h1 class="results-title">
+        RESULT<span>.</span>
+      </h1>
+      <p class="handwritten-tagline">same image, new perspective</p>
+    </section>
 
-  <div id="empty-notice" class="empty-notice">
-    No converted image found in this session. Go back to the home page to upload an image first.
-  </div>
+    <section class="comparison-section">
+      <div id="comparison-grid" class="comparison-grid">
+        <article class="photo-panel">
+          <div class="photo-panel-header">
+            <span>ORIGINAL</span>
+          </div>
 
-  <div class="actions">
-    <a href="index.html">Convert another image</a>
-    <a id="download-link" href="#" download="converted.jpg">Download converted image</a>
-  </div>
+          <div class="photo-frame">
+            <img id="before-img" alt="Original uploaded photograph" />
+          </div>
+        </article>
 
+        <article class="photo-panel result-panel">
+          <div class="photo-panel-header">
+            <span>OUTPUT</span>
+          </div>
+
+          <div class="photo-frame">
+            <img id="after-img" alt="Processed photograph" />
+          </div>
+        </article>
+      </div>
+
+      <p id="engine-note" class="engine-note" aria-live="polite"></p>
+
+      <div class="download-section">
+        <a
+          id="download-link"
+          class="primary-button download-button"
+          href="#"
+          download="converted.jpg"
+        >
+          <span>Download image</span>
+          <span class="button-arrow">↓</span>
+        </a>
+
+        <a href="index.html" class="text-link">
+          Try another image <span>↗</span>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web/dist/ort.min.js"></script>
   <script src="colorizer.js"></script>
 </body>
 </html>
