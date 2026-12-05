@@ -32,9 +32,6 @@ function decolorizeImageData(imageData) {
   }
 }
 
-/**
- * Converts sRGB [0..255] to CIE Lab (L in [0..100], a, b roughly [-128..127]).
- */
 function rgbPixelToLab(r8, g8, b8) {
   let r = r8 / 255;
   let g = g8 / 255;
@@ -44,7 +41,6 @@ function rgbPixelToLab(r8, g8, b8) {
   g = g > 0.04045 ? Math.pow((g + 0.055) / 1.055, 2.4) : g / 12.92;
   b = b > 0.04045 ? Math.pow((b + 0.055) / 1.055, 2.4) : b / 12.92;
 
-  // sRGB to XYZ (D65)
   const x = (r * 0.4124564 + g * 0.3575761 + b * 0.1804375) / 0.95047;
   const y = (r * 0.2126729 + g * 0.7151522 + b * 0.0721750) / 1.00000;
   const z = (r * 0.0193339 + g * 0.1191920 + b * 0.9503041) / 1.08883;
@@ -62,9 +58,6 @@ function rgbPixelToLab(r8, g8, b8) {
   return [L, a, bLab];
 }
 
-/**
- * Converts CIE Lab (L in [0..100], a, b roughly [-128..127]) back to sRGB [0..255].
- */
 function labPixelToRgb(L, a, bLab) {
   const fy = (L + 16) / 116;
   const fx = a / 500 + fy;
@@ -84,7 +77,6 @@ function labPixelToRgb(L, a, bLab) {
   const Y = yr * 1.00000;
   const Z = zr * 1.08883;
 
-  // XYZ to linear sRGB
   let rLin = X *  3.2404542 + Y * -1.5371385 + Z * -0.4985314;
   let gLin = X * -0.9692660 + Y *  1.8760108 + Z *  0.0415560;
   let bLin = X *  0.0556434 + Y * -0.2040259 + Z *  1.0572252;
@@ -260,7 +252,7 @@ function showPreview(file, uploadZone, previewImg) {
 function initIndexPage() {
   const form = document.getElementById("colorizer-form");
   const fileInput = document.getElementById("image-input");
-  const uploadZone = document.querySelector(".upload-zone");
+  const uploadZone = document.getElementById("upload-zone") || document.querySelector(".upload-zone");
   const previewImg = document.getElementById("preview-img");
   const modeSelect = document.getElementById("mode-select");
   const submitBtn = document.getElementById("submit-btn");
